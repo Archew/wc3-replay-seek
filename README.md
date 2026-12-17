@@ -10,10 +10,20 @@ Why: Warcraft III replays can't jump to a time or rewind, and they stop playing 
 
 ## Quick start
 
-1. Download **`WC3-Replay-Seek-win64.zip`** from [Releases](../../releases), unzip it anywhere and run **`WC3 Replay Seek.exe`**. Nothing gets installed.
-   *If Windows says "Windows protected your PC", click **More info → Run anyway**. The app just isn't signed.*
-2. **Open a replay:** double-click it in the list on the right, or drag a `.w3g` file onto the window.
-3. **Type a time** (for example `0 : 45 : 00`) and press **Go**. Tab out and do something else. When it pings, the replay is paused right there.
+No installing, no Python, no commands. Just download and double-click.
+
+1. Go to **[Releases](../../releases/latest)** and click **`WC3-Replay-Seek-win64.zip`** to download it.
+2. Find the zip in your **Downloads** folder, **right-click it → Extract All… → Extract**.
+3. Open the new folder and **double-click `WC3 Replay Seek.exe`**.
+   *If Windows says "Windows protected your PC", click **More info → Run anyway**. That shows up for any new program that isn't signed.*
+4. Optional: right-click `WC3 Replay Seek.exe` → **Show more options → Send to → Desktop (create shortcut)** to start it from your desktop next time.
+
+Then:
+
+1. **Open a replay:** double-click it in the list on the right, or drag a `.w3g` file onto the window.
+2. **Type a time** (for example `0 : 45 : 00`) and press **Go**. Tab out and do something else. When it pings, the replay is paused right there.
+
+To remove it, just delete the folder.
 
 ---
 
@@ -104,7 +114,11 @@ The app never changes the game's files or memory. It only looks at the screen an
 
 ---
 
-## Run from source
+## For developers
+
+*You don't need any of this to use the app. It's only for changing the code.*
+
+Run it from source with Python 3.12 or newer:
 
 ```
 pip install -r requirements.txt
