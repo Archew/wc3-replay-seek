@@ -118,7 +118,7 @@ The app never changes the game's files or memory. It only looks at the screen an
 
 *You don't need any of this to use the app. It's only for changing the code.*
 
-Run it from source with Python 3.12 or newer:
+Run it from source with Python 3 (tested with 3.14):
 
 ```
 pip install -r requirements.txt

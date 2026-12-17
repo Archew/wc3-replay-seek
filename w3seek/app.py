@@ -15,7 +15,7 @@ from .seeker import SeekError, Seeker, fmt
 from .wc3 import capture, find_window
 
 APP_NAME = "WC3 Replay Seek"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 from .ui import (BG, FIELD, FONT, GOLD, MUTED, PANEL, PINK, PINK_SOFT, FAINT, DANGER,
                  TEXT, TITLE_FONT, FlatButton, TimeField, framed, resource)
