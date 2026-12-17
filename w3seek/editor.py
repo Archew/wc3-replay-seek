@@ -598,7 +598,8 @@ class Editor(tk.Toplevel):
                 clips.copy_file_to_clipboard(out)
                 mb = os.path.getsize(out) / 1e6
                 self.last_clip = out
-                msg = f"✔ Clip ready ({mb:.1f} MB) and copied. Paste it in Discord with Ctrl+V."
+                msg = (f"✔ Clip saved ({mb:.1f} MB) to Your clips in the main window, and copied: "
+                       f"Ctrl+V in Discord, or drag it from the list.")
                 self.after(0, lambda: (self.say(msg, GOLD), self.open_btn.pack(side="right")))
                 if self.on_saved:
                     self.after(0, lambda: self.on_saved(out))

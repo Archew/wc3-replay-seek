@@ -30,6 +30,27 @@ def recordings():
     return out
 
 
+def clips_dir():
+    d = os.path.join(videos_dir(), "clips")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def list_clips():
+    """Clips you've made, newest first: dicts {path, name, size, mtime}."""
+    d = clips_dir()
+    out = []
+    for f in os.listdir(d):
+        if f.lower().endswith((".mp4", ".mkv", ".webm")):
+            p = os.path.join(d, f)
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            out.append({"path": p, "name": os.path.splitext(f)[0], "size": st.st_size, "mtime": st.st_mtime})
+    return sorted(out, key=lambda c: c["mtime"], reverse=True)
+
+
 def _runs(samples):
     """Split samples into runs where the replay clock only moves forward (a restart starts a new run)."""
     runs, cur = [], []

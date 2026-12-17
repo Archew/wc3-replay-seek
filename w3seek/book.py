@@ -1,12 +1,12 @@
 """The book's second page: the replay register and the clip maker."""
 import os
 import subprocess
+import time
 import threading
 import tkinter as tk
 from tkinter import ttk
 
 from . import clips, replays
-from .recorder import videos_dir
 from .ui import (BG, FAINT, FIELD, FONT, GOLD, MUTED, PANEL, PINK, PINK_SOFT, STONE_HI,
                  TEXT, TITLE_FONT, FlatButton, RowList, entry, framed)
 
@@ -82,6 +82,7 @@ class BookPage(tk.Frame):
             self.refresh_replays()
         else:
             self.refresh_recordings()
+            self.refresh_clips()
 
     # -- replays ------------------------------------------------------------
     def build_replays(self):
@@ -178,37 +179,131 @@ class BookPage(tk.Frame):
     # -- clips --------------------------------------------------------------
     def build_clips(self):
         f = tk.Frame(self, bg=BG)
+
+        # -- recordings: what you watched
         top = tk.Frame(f, bg=BG)
         top.pack(fill="x")
         tk.Label(top, text="Recordings", bg=BG, fg=TEXT, font=(TITLE_FONT, 10)).pack(side="left")
-        tk.Label(top, text="newest first · the last 5 are kept", bg=BG, fg=FAINT, font=(FONT, 8)).pack(
+        tk.Label(top, text="what you watched · last 5 kept", bg=BG, fg=FAINT, font=(FONT, 8)).pack(
             side="left", padx=(8, 0))
         FlatButton(top, "↻", self.refresh_recordings, primary=False, small=True).pack(side="right")
-        self.rec_list = RowList(f, [("WATCHED", 92), ("REPLAY", None), ("LENGTH", 70)], height=250,
+        self.rec_list = RowList(f, [("WATCHED", 92), ("REPLAY", None), ("LENGTH", 62)], height=144,
                                 on_select=lambda r: self.show_rec_info(), on_open=lambda r: self.open_editor())
-        self.rec_list.pack(fill="both", expand=True, pady=(8, 0))
-        self.rec_info = tk.Label(f, text="", bg=BG, fg=MUTED, font=(FONT, 9), anchor="w")
-        self.rec_info.pack(fill="x", pady=(6, 0))
-
+        self.rec_list.pack(fill="x", pady=(6, 0))
         rb = tk.Frame(f, bg=BG)
         rb.pack(fill="x", pady=(6, 0))
-        FlatButton(rb, "🎬 Open in clip editor", self.open_editor).pack(side="left")
+        FlatButton(rb, "✂ Cut a clip", self.open_editor, small=True).pack(side="left")
+        self.rec_info = tk.Label(rb, text="", bg=BG, fg=FAINT, font=(FONT, 8), anchor="w")
+        self.rec_info.pack(side="left", padx=(10, 0))
         FlatButton(rb, "Delete", self.delete_rec, primary=False, small=True).pack(side="right")
-        FlatButton(rb, "Clips folder", lambda: os.startfile(self.clips_dir()), primary=False, small=True).pack(
-            side="right", padx=(0, 6))
 
-        self.clip_status = tk.Label(f, text="Replays are recorded by themselves while they play (● AUTO REC). "
-                                            "Double-click one to cut a clip from it.", bg=BG, fg=MUTED,
+        # -- your clips: what you cut
+        top2 = tk.Frame(f, bg=BG)
+        top2.pack(fill="x", pady=(16, 0))
+        tk.Label(top2, text="Your clips", bg=BG, fg=TEXT, font=(TITLE_FONT, 10)).pack(side="left")
+        tk.Label(top2, text="drag one straight into Discord", bg=BG, fg=FAINT, font=(FONT, 8)).pack(
+            side="left", padx=(8, 0))
+        FlatButton(top2, "Open folder", lambda: os.startfile(clips.clips_dir()), primary=False, small=True).pack(
+            side="right")
+        self.clip_list = RowList(f, [("MADE", 92), ("CLIP", None), ("SIZE", 62)], height=144,
+                                 on_open=lambda c: os.startfile(c["path"]))
+        self.clip_list.pack(fill="both", expand=True, pady=(6, 0))
+        self.enable_clip_drag()
+        cb = tk.Frame(f, bg=BG)
+        cb.pack(fill="x", pady=(6, 0))
+        FlatButton(cb, "Copy", self.copy_clip, small=True).pack(side="left")
+        FlatButton(cb, "▶ Play", self.play_clip, primary=False, small=True).pack(side="left", padx=(6, 0))
+        FlatButton(cb, "Show in folder", self.show_clip, primary=False, small=True).pack(side="left", padx=(6, 0))
+        FlatButton(cb, "Delete", self.delete_clip, primary=False, small=True).pack(side="right")
+
+        self.clip_status = tk.Label(f, text="Replays are recorded by themselves while they play. "
+                                            "Pick one above and press ✂ Cut a clip.", bg=BG, fg=MUTED,
                                     font=(FONT, 9), justify="left", anchor="w", wraplength=PAGE_W - 30)
         self.clip_status.pack(fill="x", pady=(10, 0))
         self.last_clip = None
         self.recs = []
         return f
 
-    def clips_dir(self):
-        d = os.path.join(videos_dir(), "clips")
-        os.makedirs(d, exist_ok=True)
-        return d
+    # -- your clips -----------------------------------------------------------
+    def refresh_clips(self, select=None):
+        rows, keep = [], None
+        prev = self.clip_list.selected_data()
+        want = select or (prev["path"] if prev else None)
+        for c in clips.list_clips():
+            when = time.strftime("%d/%m %H:%M", time.localtime(c["mtime"]))
+            size = f"{c['size'] / 1e6:.1f} MB"
+            rows.append({"cells": [when, c["name"], size], "data": c})
+            if want and os.path.normcase(c["path"]) == os.path.normcase(want):
+                keep = c
+        self.clip_list.set_rows(rows, keep=keep)
+        if not rows:
+            self.clip_list.canvas.delete("empty")
+            self.clip_list.canvas.create_text(14, 20, text="No clips yet.", anchor="w", fill=FAINT,
+                                              font=(FONT, 9), tags="empty")
+
+    def clip_saved(self, path):
+        """Called by the clip editor when a clip is done."""
+        self.last_clip = path
+        self.show("Clips")
+        self.refresh_clips(select=path)
+        self.set_clip_status(f"New clip saved: {os.path.basename(path)}. It's copied too, so Ctrl+V works.", GOLD)
+
+    def current_clip(self):
+        c = self.clip_list.selected_data()
+        if not c:
+            self.set_clip_status("Click a clip first.", PINK)
+        return c
+
+    def copy_clip(self):
+        c = self.current_clip()
+        if c:
+            clips.copy_file_to_clipboard(c["path"])
+            self.set_clip_status(f"Copied {c['name']}. Paste it in Discord with Ctrl+V.", GOLD)
+
+    def play_clip(self):
+        c = self.current_clip()
+        if c:
+            os.startfile(c["path"])
+
+    def show_clip(self):
+        c = self.current_clip()
+        if c:
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(c["path"])])
+
+    def delete_clip(self):
+        c = self.current_clip()
+        if not c:
+            return
+        if getattr(self, "_confirm_clip_del", None) != c["path"]:
+            self._confirm_clip_del = c["path"]
+            return self.set_clip_status("Click Delete again to delete this clip for good.", PINK)
+        self._confirm_clip_del = None
+        try:
+            os.remove(c["path"])
+            self.set_clip_status("Clip deleted.")
+        except OSError as ex:
+            self.set_clip_status(f"Couldn't delete it: {ex}", PINK)
+        self.refresh_clips()
+
+    def enable_clip_drag(self):
+        """Let clips be dragged out of the list like files (into Discord, a folder, a chat...)."""
+        try:
+            from tkinterdnd2 import COPY, DND_FILES
+        except Exception:
+            return
+        c = self.clip_list.canvas
+
+        def start(e):
+            i = self.clip_list._index_at(e.y_root - c.winfo_rooty())
+            if i is None:
+                return None
+            path = self.clip_list.rows[i]["data"]["path"]
+            return (COPY, DND_FILES, "{%s}" % path)
+        try:
+            c.drag_source_register(1, DND_FILES)
+            c.dnd_bind("<<DragInitCmd>>", start)
+        except Exception:
+            pass
 
     def refresh_recordings(self):
         self.recs = clips.recordings()
@@ -242,7 +337,7 @@ class BookPage(tk.Frame):
             size = os.path.getsize(r["path"]) / 1e6
         except OSError:
             size = 0
-        self.rec_info.config(text=f"{os.path.basename(r['path'])}   ·   {size:.0f} MB")
+        self.rec_info.config(text=f"{size:.0f} MB")
 
     def set_clip_status(self, text, color=TEXT):
         self.clip_status.config(text=text, fg=color)
@@ -254,7 +349,7 @@ class BookPage(tk.Frame):
         if self.app.recorder.active and self.app.recorder.path == rec["path"]:
             return self.set_clip_status("That one is still recording. Leave the replay (or click ● REC) first.", PINK)
         from .editor import Editor
-        Editor(self.winfo_toplevel(), rec, on_saved=lambda out: setattr(self, "last_clip", out))
+        Editor(self.winfo_toplevel(), rec, on_saved=self.clip_saved)
 
     def delete_rec(self):
         rec = self.current_rec()

@@ -1,47 +1,106 @@
 # WC3 Replay Seek
 
-Jump to any point of a **Warcraft III: Reforged** replay without sitting through it, and clip the parts you want to show.
+Skip to any moment of a **Warcraft III: Reforged** replay and clip the best parts for your friends.
 
-Warcraft III replays can't be rewound or skipped, and the game stops playing them the moment you tab out. WC3 Replay Seek keeps the replay running in the background at maximum speed, watches the in-game clock and pauses exactly where you asked, then pings you.
+Warcraft III replays can't be rewound or skipped to a time, and they stop playing as soon as you tab out of the game. WC3 Replay Seek fast-forwards the replay **in the background** to the exact time you type, pauses it there and tells you when it's ready. Meanwhile it records what you watch, so you can cut a clip and drop it in Discord.
 
-## What it does
+---
 
-- **Go to a time**: type hours, minutes and seconds (61 minutes works too) and press **Go**. The replay runs at 64x in the background and pauses on the spot.
-- **Notification**: a sound, a flashing taskbar icon and a popup when it gets there. Click ⏰ to turn it off.
-- **Restart**: start the replay over from the beginning, needed to go backwards.
-- **Replay list**: all your replays, newest first, with map, players and length. Autosaved replays are tucked into their own folder. Double-click one to open it in Warcraft III.
-- **Drag and drop**: drop a `.w3g` file on the window or on the app's icon. It's copied to your replay folder, the game is started through Battle.net (logged in), and the replay is opened for you.
-- **Automatic recording**: what you watch is recorded while a replay plays. The 5 newest recordings are kept.
-- **Clip editor**: scrub through a recording, type a start and end in replay time (e.g. `48:00` to `52:30`) or drag the handles, preview it, and export a clip sized for Discord (10 MB, 50 MB or 500 MB). The clip is copied, ready to paste.
+## Quick start
 
-## Download
+1. Download **`WC3-Replay-Seek-win64.zip`** from [Releases](../../releases), unzip it anywhere and run **`WC3 Replay Seek.exe`**. Nothing gets installed.
+   *If Windows says "Windows protected your PC", click **More info → Run anyway**. The app just isn't signed.*
+2. **Open a replay:** double-click it in the list on the right, or drag a `.w3g` file onto the window.
+3. **Type a time** (for example `0 : 45 : 00`) and press **Go**. Tab out and do something else. When it pings, the replay is paused right there.
 
-Grab `WC3-Replay-Seek-win64.zip` from [Releases](../../releases), unzip it anywhere and run **WC3 Replay Seek.exe**. Nothing is installed and nothing is sent anywhere.
-
-Windows SmartScreen may say "Windows protected your PC" because the app isn't signed. Click **More info → Run anyway**.
-
-## How to use it
-
-1. Open a replay: double-click it in the list, drop a `.w3g` on the window, or start it in Warcraft III yourself.
-2. Type the time you want and press **Go** (or Enter). You can tab out and do something else.
-3. When it pings, the replay is paused right there. Press **P** in the game to continue.
-
-Recordings and clips are saved in `Videos\WC3 Replay Seek`.
-
-## Requirements and limits
-
-- Windows 10 (version 2004 or newer) or Windows 11, 64-bit. Recording needs a recent Windows 10 or Windows 11.
-- Warcraft III: Reforged through Battle.net.
-- **The game must be in English** for the automatic replay opening (it looks for the menu words and uses the R and W shortcuts). Jumping to a time works with the replay already open.
-- Windows must have text recognition for at least one installed language (ordinary English, Danish, German, etc. Windows does). The app reads the game's clock with it.
-- If you run Warcraft III as administrator, run this app as administrator too, or Windows blocks the key presses.
-- At 64x the game is limited by your CPU, so a long jump still takes a while. It is just far quicker than watching.
+---
 
 ## How it works
 
-- Window messages tell Warcraft III it's still the active window, so it keeps playing in the background. The speed and pause keys (`+`, `-`, `P`) are sent the same way.
-- The "Elapsed Time" line in the replay panel is read with Windows' built-in text recognition (OCR).
-- Recording uses ffmpeg's Windows Graphics Capture of the game window, encoded with NVENC when an NVIDIA card is present.
+### Opening a replay
+
+Double-click a replay in the **Replays** list, or drop a `.w3g` file on the window or on the app's icon. The app:
+
+1. copies the file into your Warcraft III replay folder (if it isn't there already),
+2. starts Warcraft III through **Battle.net**, so you're logged in (or uses the game if it's already open on the main menu),
+3. opens **Replays** and presses **Watch** for you.
+
+If you typed a time first, it goes straight there once the replay has loaded.
+
+### Going to a time
+
+Type **hours : minutes : seconds** and press **Go** (or Enter). `61` minutes works and means 1:01:00.
+
+- The replay runs at **64x** while you're in another window, and the app reads the game's clock as it goes.
+- It slows down just before the target and **pauses exactly on it**.
+- You get a **sound, a flashing taskbar icon and a small popup**. Click the popup to jump to the game. Click **⏰ notify on** to turn this off.
+- **Stop** halts it wherever it is. **Restart** starts the replay over from 0:00, which you need to go backwards. Replays can only play forwards.
+
+### Recording what you watch
+
+While a replay is playing, the app records the game window by itself (**● AUTO REC**, red with a timer while recording). It stops when you leave the replay. Click the badge to switch automatic recording off or on.
+
+The **5 newest recordings** are kept and older ones are deleted automatically, so it never fills up your disk.
+
+### Making a clip
+
+1. Go to the **Clips** tab, pick a recording and press **✂ Cut a clip**. The clip editor opens.
+2. Find the moment: click or drag on the timeline, hover over it for a preview, or press **Play**.
+3. Set **START** and **END**: type a time (e.g. `1:00` and `1:30`), drag the gold handles, or press **◆ here** at the current spot. Times are the recording's own time, from 0:00 to its length.
+4. **▶ Preview** plays just that part, and **↻ Loop** repeats it.
+5. Choose a size (**Discord 10 MB**, Nitro Basic 50 MB, Nitro 500 MB or full quality) and press **✂ Make clip**.
+
+The clip then:
+
+- is **saved** and shows up at the top of **Your clips** in the main window,
+- is **copied**, so you can paste it straight into Discord with **Ctrl+V**.
+
+From **Your clips** you can **drag a clip** straight into Discord, a chat or a folder, or **Copy**, **Play**, **Show in folder** or **Delete** it. Clips are kept until you delete them.
+
+### Keyboard shortcuts in the clip editor
+
+| Key | Does |
+|---|---|
+| Space | Play / pause |
+| ← / → | Back / forward 5 seconds (Shift: 30 s) |
+| I / O | Set start / end at the current spot |
+| L | Loop the clip |
+| F | Full size |
+
+---
+
+## Where things are saved
+
+| What | Where |
+|---|---|
+| Replays you drop in | your Warcraft III replay folder (`Documents\Warcraft III\BattleNet\<your id>\Replays`) |
+| Recordings (last 5) | `Videos\WC3 Replay Seek` |
+| Your clips | `Videos\WC3 Replay Seek\clips` |
+
+Nothing is uploaded anywhere.
+
+---
+
+## Requirements and limits
+
+- **Windows 10 (version 2004 or newer) or Windows 11**, 64-bit. Recording needs a recent Windows 10 or Windows 11.
+- **Warcraft III: Reforged** through Battle.net.
+- **The game must be in English** for automatic replay opening (the app looks for the menu words and uses the R and W shortcuts). Going to a time works however the replay was opened.
+- Windows needs text recognition for at least one installed language. Ordinary English, Danish, German and similar Windows installs have it. The app uses it to read the game's clock.
+- If you run Warcraft III **as administrator**, run this app as administrator too, or Windows blocks its key presses.
+- 64x is as fast as the game goes and it depends on your CPU, so a long jump still takes a while. It's just much quicker than watching.
+
+---
+
+## Under the hood
+
+- **Background playback:** the app sends Warcraft III the same window messages it gets when it's the active window, so it doesn't pause. The speed and pause keys (`+`, `-`, `P`) are sent the same way.
+- **Reading the clock:** the "Elapsed Time … at 64X Speed" line in the replay panel is read with Windows' built-in OCR a few times a second.
+- **Recording:** ffmpeg captures the game window (Windows Graphics Capture) and encodes it on the graphics card when an NVIDIA card is present. A small log maps each moment of the video to the replay's clock.
+
+The app never changes the game's files or memory. It only looks at the screen and presses keys.
+
+---
 
 ## Run from source
 
@@ -55,11 +114,11 @@ pythonw "WC3 Replay Seek.pyw"
 ## Third-party software
 
 - **ffmpeg** is included in the release for recording and clips. It's licensed under the GPL. Source code: <https://ffmpeg.org/download.html>. The build comes from [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg).
-- Pillow, tkinterdnd2 (with tkdnd), PyWinRT, and Python itself, each under its own open-source licence.
+- Pillow, tkinterdnd2 (tkdnd), PyWinRT and Python, each under its own open-source licence.
 
 ## Disclaimer
 
-Not affiliated with or endorsed by Blizzard Entertainment. Warcraft and Battle.net are trademarks of Blizzard Entertainment, Inc. The app only reads the game's screen and sends it normal key presses. It doesn't modify the game or read its memory.
+Not affiliated with or endorsed by Blizzard Entertainment. Warcraft and Battle.net are trademarks of Blizzard Entertainment, Inc.
 
 ## License
 
