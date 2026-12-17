@@ -7,7 +7,7 @@ import threading
 import time
 import tkinter as tk
 
-from . import notify, opener
+from . import lang, notify, opener
 from .book import BookPage
 from .recorder import Recorder
 from .clock import ClockReader
@@ -15,7 +15,7 @@ from .seeker import SeekError, Seeker, fmt
 from .wc3 import capture, find_window
 
 APP_NAME = "WC3 Replay Seek"
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 from .ui import (BG, FIELD, FONT, GOLD, MUTED, PANEL, PINK, PINK_SOFT, FAINT, DANGER,
                  TEXT, TITLE_FONT, FlatButton, TimeField, framed, resource)
@@ -66,6 +66,21 @@ class App:
         tk.Label(titles, text=APP_NAME, bg=BG, fg=TEXT, font=(TITLE_FONT, 15)).pack(anchor="w")
         tk.Label(titles, text="Jump to any point of a Warcraft III replay", bg=BG, fg=MUTED,
                  font=(FONT, 9)).pack(anchor="w")
+
+        # game language (menus differ per language). English is the default.
+        lang.current = lang.initial_language()
+        langs = tk.Frame(head, bg=BG)
+        langs.pack(side="right", anchor="n")
+        tk.Label(langs, text="GAME LANGUAGE", bg=BG, fg=FAINT, font=(FONT, 7, "bold")).pack(anchor="e")
+        row = tk.Frame(langs, bg=BG)
+        row.pack(anchor="e", pady=(2, 0))
+        self.lang_lbls = {}
+        for code in lang.PROFILES:
+            lbl = tk.Label(row, text=code.upper(), font=(FONT, 8, "bold"), cursor="hand2", padx=7, pady=1)
+            lbl.pack(side="left", padx=(4, 0))
+            lbl.bind("<Button-1>", lambda e, c=code: self.set_language(c))
+            self.lang_lbls[code] = lbl
+        self.paint_language()
 
         # drop zone
         self.drop = tk.Label(outer, text="⬇  Drop a .w3g replay here to open it in Warcraft III",
@@ -317,6 +332,24 @@ class App:
     def toggle_alarm(self):
         self.notify_var.set(not self.notify_var.get())
         self.paint_alarm()
+
+    def set_language(self, code):
+        if self.busy:
+            return self.post("status", "Busy, press Stop first.", PINK)
+        lang.current = code
+        try:
+            lang.save_setting("language", code)
+        except OSError:
+            pass
+        self.paint_language()
+        p = lang.profile()
+        note = "" if p["verified"] else " (not tested on a real client yet; if it gets stuck, open the replay yourself and I'll take over)"
+        self.post("status", f"Game language: {p['name']}{note}.", TEXT)
+
+    def paint_language(self):
+        for code, lbl in self.lang_lbls.items():
+            on = code == lang.current
+            lbl.config(bg=PINK_SOFT if on else FIELD, fg=PINK if on else FAINT)
 
     def toggle_top(self):
         self.root.attributes("-topmost", self.top_var.get())

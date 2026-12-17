@@ -38,14 +38,15 @@ def run(out_path):
     def ocr():
         from PIL import Image, ImageDraw, ImageFont
         from .clock import ClockReader
-        img = Image.new("RGB", (1600, 900), (18, 20, 24))
         font_path = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "arial.ttf")
         font = ImageFont.truetype(font_path, 22)
-        ImageDraw.Draw(img).text((1180, 760), "Elapsed Time: 01:02:03 at 4X Speed", font=font, fill=(235, 235, 235))
-        t, sp = ClockReader().read(img)
-        if (t, sp) != (3723, 4):
-            raise RuntimeError(f"read {t}, {sp} instead of 3723 s at 4x")
-        return "read 1:02:03 at 4x correctly"
+        for text in ("Elapsed Time: 01:02:03 at 4X Speed", "Verstrichene Zeit: 01:02:03 bei 4-facher Geschwindigkeit"):
+            img = Image.new("RGB", (1600, 900), (18, 20, 24))
+            ImageDraw.Draw(img).text((1000, 760), text, font=font, fill=(235, 235, 235))
+            t, sp = ClockReader().read(img)
+            if (t, sp) != (3723, 4):
+                raise RuntimeError(f"'{text}': read {t}, {sp} instead of 3723 s at 4x")
+        return "read 1:02:03 at 4x correctly (English + German style)"
 
     def ffmpeg():
         from .recorder import CREATE_NO_WINDOW, ffmpeg_exe

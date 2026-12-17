@@ -39,6 +39,8 @@ Double-click a replay in the **Replays** list, or drop a `.w3g` file on the wind
 
 If you typed a time first, it goes straight there once the replay has loaded.
 
+**Game language:** pick your Warcraft III language top-right (**EN** / **DE**). English is the default. If nothing is picked yet and your game is installed in German, it starts on DE. German menu support is new and not yet tested on a real German client. If the app can't find the menu, it asks you to open the replay yourself and takes over as soon as it plays. It also saves a screenshot to `Documents\WC3 Replay Seek\diagnostics`, so please send that file if it happens.
+
 ### Going to a time
 
 Type **hours : minutes : seconds** and press **Go** (or Enter). `61` minutes works and means 1:01:00.

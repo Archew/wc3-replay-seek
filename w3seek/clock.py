@@ -28,9 +28,11 @@ def _run(coro, timeout=15):
     return asyncio.run_coroutine_threadsafe(coro, _loop).result(timeout)
 
 
-PAT = re.compile(r"(\d{1,2}):(\d{2}):(\d{2})\D{0,40}?(\d{1,2})[xX×]")
+# speed as "64X" (English), "64x", "x64" or "64-fach" (German-style); the time is always HH:MM:SS
+PAT = re.compile(r"(\d{1,2}):(\d{2}):(\d{2})(?:\D{0,40}?(\d{1,2})(?:[xX×]|-?fach)|\D{0,40}?[xX×](\d{1,2}))",
+                 re.IGNORECASE)
 FIXES = (("O", "0"), ("o", "0"), ("I", "1"), ("l", "1"), ("|", "1"), ("!", "1"), (".", ":"), (";", ":"))
-LABEL_HINTS = ("lapsed", "Speed", "speed")
+LABEL_HINTS = ("lapsed", "Speed", "speed", "Zeit", "eschwindigkeit", "fach")
 
 
 def parse_digits(text):
@@ -39,7 +41,7 @@ def parse_digits(text):
     t = "".join(text.split())
     for a, b in FIXES[:6]:
         t = t.replace(a, b)
-    m = re.match(r"\D*([\d:]+?)\D*?(\d{1,2})[xX×]", t)
+    m = re.match(r"\D*([\d:]+?)\D*?(\d{1,2})(?:[xX×]|-?fach)", t, re.IGNORECASE)
     if not m:
         return None
     digits = re.sub(r"\D", "", m.group(1))
@@ -72,7 +74,8 @@ def parse(text):
     m = PAT.search(t)
     if not m:
         return None
-    hh, mm, ss, sp = map(int, m.groups())
+    hh, mm, ss = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    sp = int(m.group(4) or m.group(5))
     if mm > 59 or ss > 59 or sp not in (1, 2, 4, 8, 16, 32, 64):
         return None
     return hh * 3600 + mm * 60 + ss, sp
@@ -102,6 +105,19 @@ class ClockReader:
                    max(r.x + r.width for r in rects) / scale + area[0],
                    max(r.y + r.height for r in rects) / scale + area[1])
             yield line.text, box
+
+    def words(self, img, scale=1):
+        """Every word on screen with its box in window pixels: [(TEXT_UPPER, (x0, y0, x1, y1))]."""
+        if img is None:
+            return []
+        im = img if scale == 1 else img.resize((int(img.width * scale), int(img.height * scale)), Image.LANCZOS)
+        out = []
+        for line in _run(self._ocr(im)).lines:
+            for w in line.words:
+                r = w.bounding_rect
+                out.append((w.text.upper(), (r.x / scale, r.y / scale, (r.x + r.width) / scale,
+                                             (r.y + r.height) / scale)))
+        return out
 
     def _read_box(self, img):
         w, h = img.size

@@ -1,6 +1,7 @@
 """Fast-forward an open Warcraft III replay to a target time and pause there."""
 import time
 
+from . import diagnostics
 from .clock import ClockReader
 from .wc3 import VK_MINUS, VK_P, VK_PLUS, Game
 
@@ -107,7 +108,9 @@ class Seeker:
     def run(self, target):
         t0, sp = self.read()
         if t0 is None:
-            raise SeekError("Can't find the replay clock. Open a replay and keep the replay panel (bottom right) visible.")
+            where = diagnostics.save(self.game.screenshot(), "replay clock not found", self.reader)
+            raise SeekError("Can't find the replay clock. Open a replay and keep the replay panel (bottom right) visible."
+                            + (f" A screenshot was saved in {where}." if where else ""))
         self.on_progress(t0, sp)
         if t0 >= target:
             raise SeekError(f"The replay is already at {fmt(t0)}. Press ↺ Restart to start over and go there.")

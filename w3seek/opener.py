@@ -9,11 +9,10 @@ import os
 import subprocess
 import time
 
-from . import launcher
+from . import diagnostics, lang, launcher
 from .clock import ClockReader
 from .wc3 import Game, find_window
 
-VK_R, VK_W, VK_ESC = 0x52, 0x57, 0x1B
 
 
 class OpenError(Exception):
@@ -52,8 +51,25 @@ def screen_words(reader, img):
     return " ".join(t for t, _ in reader._lines(img, (0, 0) + img.size, 1)).upper()
 
 
+def has(words, options):
+    return any(o in words for o in options)
+
+
+def find_button(reader, img, options):
+    """Centre of the on-screen word that matches one of options (the lowest one if several), or None."""
+    hits = [box for text, box in reader.words(img) if any(o in text for o in options)]
+    if not hits:
+        return None
+    x0, y0, x1, y1 = max(hits, key=lambda b: b[1])
+    return (x0 + x1) / 2, (y0 + y1) / 2
+
+
+MANUAL_AFTER = 40      # seconds on the game window without recognising any menu -> ask for help
+
+
 def open_replay(path, on_status, cancelled=lambda: False, timeout=150):
     """Returns the game's HWND once the replay is playing. Raises OpenError otherwise."""
+    prof = lang.profile()
     hwnd = find_window()
     if hwnd:
         t, _ = ClockReader().read(Game(hwnd).screenshot())
@@ -73,6 +89,9 @@ def open_replay(path, on_status, cancelled=lambda: False, timeout=150):
         reader = ClockReader()
         deadline = time.time() + timeout
         pressed_r = pressed_w = 0.0
+        seen_window = recognised = None
+        manual = False
+        img = None
         while time.time() < deadline:
             if cancelled():
                 raise OpenError("Cancelled.")
@@ -85,28 +104,53 @@ def open_replay(path, on_status, cancelled=lambda: False, timeout=150):
             t, _ = reader.read(img)
             if t is not None:
                 return hwnd                     # replay clock visible: it's playing
+            if manual:
+                time.sleep(1.2)                 # the player opens it; we just wait for the clock
+                continue
             words = screen_words(reader, img)
             now = time.time()
-            if "LOG IN" in words or "PASSWORD" in words:
+            seen_window = seen_window or now
+            if has(words, prof["login"]):
                 raise OpenError("Warcraft III is asking you to log in. Log in to Battle.net and try again.")
-            if "WATCH" in words and ("REPLAYS" in words or "QUICK FILTER" in words):
+            if has(words, prof["watch_button"]) and has(words, prof["replay_list"]):
+                recognised = now
                 if now - pressed_w > 6:
                     on_status("Starting the replay")
-                    game.key(VK_W)
+                    press(game, reader, img, prof, "watch")
                     pressed_w = now
-            elif "REPLAY" in words and ("OPTIONS" in words or "SINGLE PLAYER" in words):
+            elif has(words, prof["replay_button"]) and has(words, prof["main_menu"]):
+                recognised = now
                 if now - pressed_r > 4:
                     on_status("Opening the replay list")
-                    game.key(VK_R)
+                    press(game, reader, img, prof, "replay")
                     pressed_r = now
-            elif "ELAPSED" in words or "REPLAY VISION" in words:
-                pass                             # replay screen still loading the clock
-            elif now - pressed_r > 20 and pressed_r and not pressed_w:
-                raise OpenError("Warcraft III isn't on its main menu. Go back to the main menu and try again.")
+            elif has(words, prof["in_replay"]):
+                recognised = now                # replay screen still loading the clock
+            stuck = (pressed_r and not pressed_w and now - pressed_r > 20) or \
+                    (not recognised and now - seen_window > MANUAL_AFTER)
+            if stuck:
+                manual = True
+                where = diagnostics.save(img, "menu not recognised while opening a replay", reader)
+                deadline = max(deadline, time.time() + 300)
+                on_status("Couldn't find the replay menu. Open the replay yourself in Warcraft III "
+                          "(Replays, top of the list); I'll take over once it plays."
+                          + (f" A screenshot was saved in {where}." if where else ""))
             time.sleep(1.2)
-        raise OpenError("Timed out waiting for Warcraft III to start the replay.")
+        where = diagnostics.save(img, "timed out opening a replay", reader)
+        raise OpenError("Timed out waiting for Warcraft III to start the replay."
+                        + (f" A screenshot of what the app saw is in {where}." if where else ""))
     finally:
         try:
             os.utime(dest, (original.st_atime, original.st_mtime))
         except OSError:
             pass
+
+
+def press(game, reader, img, prof, which):
+    """Press a menu button: its hotkey if the language has known hotkeys, else click it on screen."""
+    if prof.get("keys"):
+        game.key(prof["keys"][which])
+        return
+    pos = find_button(reader, img, prof["watch_button" if which == "watch" else "replay_button"])
+    if pos:
+        game.click(*pos)
