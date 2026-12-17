@@ -1,8 +1,10 @@
 # WC3 Replay Seek
 
-Skip to any moment of a **Warcraft III: Reforged** replay and clip the best parts for your friends.
+Set a replay time and let your **Warcraft III: Reforged** replay find it for you. Then watch back what you saw and clip the best parts.
 
-Warcraft III replays can't be rewound or skipped to a time, and they stop playing as soon as you tab out of the game. WC3 Replay Seek fast-forwards the replay **in the background** to the exact time you type, pauses it there and tells you when it's ready. Meanwhile it records what you watch, so you can cut a clip and drop it in Discord.
+You open a replay and type the time you want to see. The app fast-forwards the replay **in the background**, so you can tab out, and pauses it exactly at that time. It tells you when it's there. Everything you watch is recorded, so you can easily go back through it later and cut a clip for Discord.
+
+Why: Warcraft III replays can't jump to a time or rewind, and they stop playing as soon as you tab out of the game.
 
 ---
 
