@@ -89,12 +89,10 @@ class Editor(tk.Toplevel):
         head = tk.Frame(outer, bg=BG)
         head.pack(fill="x")
         tk.Label(head, text=self.name, bg=BG, fg=TEXT, font=(TITLE_FONT, 15)).pack(side="left")
-        g = [s[1] for s in self.samples]
         base = os.path.basename(self.rec["path"])[4:-4]
         day, clk = (base.split("_") + [""])[:2]
         sub = f"watched {day[8:10]}/{day[5:7]} {clk.replace('-', ':')[:5]}"
-        if g:
-            sub += f"   ·   replay {hms(min(g))} → {hms(max(g))}"
+        sub += f"   ·   {hms(self.dur)} long"
         try:
             sub += f"   ·   {os.path.getsize(self.rec['path']) / 1e6:.0f} MB"
         except OSError:
@@ -213,8 +211,8 @@ class Editor(tk.Toplevel):
         return clips.replay_time_at(self.samples, v)[0] if v is not None else None
 
     def label_at(self, v):
-        g = self.g_at(v)
-        return hms(g) if g is not None else f"v{hms(v)}"
+        """Times in the editor are recording time: 0:00 to the recording's length."""
+        return hms(v)
 
     # ======================================================================= timeline
     def x_of(self, v):
@@ -547,13 +545,10 @@ class Editor(tk.Toplevel):
         if g is None:
             self.say(f"“{text}” isn't a time. Write it like 5:00, 1:02:30 or just 5 (minutes).", RED_TEXT)
             return self.refresh()
-        v = clips.video_at(self.samples, g)
-        if v is None:
-            gs = [s[1] for s in self.samples]
-            have = f" It has {hms(min(gs))} → {hms(max(gs))}." if gs else ""
-            self.say(f"{hms(g)} isn't in this recording.{have}", RED_TEXT)
+        if g > self.dur:
+            self.say(f"{hms(g)} is past the end. The recording is {hms(self.dur)} long.", RED_TEXT)
             return self.refresh()
-        self.set_mark(which, v)
+        self.set_mark(which, float(g))
 
     def set_mark(self, which, v, seek=True):
         if which == "in":
@@ -569,8 +564,7 @@ class Editor(tk.Toplevel):
         self.refresh()
 
     def refresh(self, light=False):
-        g = self.g_at(self.pos)
-        self.time_lbl.config(text=hms(g) if g is not None else "--:--")
+        self.time_lbl.config(text=f"{hms(self.pos)}  /  {hms(self.dur)}")
         self.draw_timeline()
         if light:
             return
@@ -590,8 +584,7 @@ class Editor(tk.Toplevel):
         if self.mark_in is None or self.mark_out is None:
             return self.say("Set a start and an end first.", GOLD)
         v0, v1 = self.mark_in, self.mark_out
-        g0, g1 = self.g_at(v0), self.g_at(v1)
-        tag = f"{hms(g0)}-{hms(g1)}".replace(":", ".") if g0 is not None and g1 is not None else f"v{int(v0)}-{int(v1)}"
+        tag = f"{hms(v0)}-{hms(v1)}".replace(":", ".")
         safe = "".join(ch for ch in self.name if ch not in '\\/:*?"<>|')[:60]
         name = f"{safe} {tag} {time.strftime('%H%M%S')}"
         size = clips.SIZES[self.size_var.get()]

@@ -184,7 +184,7 @@ class BookPage(tk.Frame):
         tk.Label(top, text="newest first · the last 5 are kept", bg=BG, fg=FAINT, font=(FONT, 8)).pack(
             side="left", padx=(8, 0))
         FlatButton(top, "↻", self.refresh_recordings, primary=False, small=True).pack(side="right")
-        self.rec_list = RowList(f, [("WATCHED", 92), ("REPLAY", None), ("COVERS", 112)], height=250,
+        self.rec_list = RowList(f, [("WATCHED", 92), ("REPLAY", None), ("LENGTH", 70)], height=250,
                                 on_select=lambda r: self.show_rec_info(), on_open=lambda r: self.open_editor())
         self.rec_list.pack(fill="both", expand=True, pady=(8, 0))
         self.rec_info = tk.Label(f, text="", bg=BG, fg=MUTED, font=(FONT, 9), anchor="w")
@@ -218,7 +218,8 @@ class BookPage(tk.Frame):
             name = os.path.basename(r["path"])[4:-4]
             day, clock = (name.split("_") + [""])[:2]
             when = f"{day[8:10]}/{day[5:7]} {clock.replace('-', ':')[:5]}"
-            covers = f"{fmt_hms(r['start'])}–{fmt_hms(r['end'])}" if r["start"] is not None else "–"
+            secs = int(r["samples"][-1][0]) if r["samples"] else int(clips.duration(r["path"]) or 0)
+            covers = f"{secs // 3600}:{secs // 60 % 60:02d}:{secs % 60:02d}" if secs >= 3600 else f"{secs // 60}:{secs % 60:02d}"
             live = self.app.recorder.active and self.app.recorder.path == r["path"]
             who = (r.get("replay") or "Replay") + ("   ● recording" if live else "")
             rows.append({"cells": [when, who, covers], "data": r})
